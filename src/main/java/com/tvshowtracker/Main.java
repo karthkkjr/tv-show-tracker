@@ -1,24 +1,16 @@
 package com.tvshowtracker;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.Statement;
+import java.util.Optional;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        DatabaseManager.initialize();
+        TvMazeClient client = new TvMazeClient();
 
-        try (Connection connection = DatabaseManager.getConnection();
-            Statement statement = connection.createStatement();
-            ResultSet resultSet = statement.executeQuery(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")) {
-            
-            System.out.println("Tables in showtracker.db: ");
-            while (resultSet.next()) {
-                System.out.println(" - " + resultSet.getString("name"));
-            }
-        }
+        Optional<String> json = client.fetchShowJson("severance");
+        System.out.println(json.orElse("No match found"));
+
+        System.out.println();
+        System.out.println("Nonsense search found a match? "
+                + client.fetchShowJson("asdfqwerzxcv").isPresent());
     }
 }
-
-
