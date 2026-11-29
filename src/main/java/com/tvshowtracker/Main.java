@@ -1,28 +1,37 @@
 package com.tvshowtracker;
 
 import com.tvshowtracker.model.Show;
-import java.util.Optional;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) throws Exception {
+        DatabaseManager.initialize();
+
         TvMazeClient client = new TvMazeClient();
+        ShowDao dao = new ShowDao();
 
-        // A show that's likely airing
-        Optional<String> json = client.fetchShowJson("the simpsons");
-        if (json.isPresent()) {
-            Show show = ShowParser.parseShow(json.get());
-            System.out.println(show);
-            System.out.println("ID: " + show.getShowId());  
+        int userId = dao.getOrCreateUser("karth");
+        System.out.println("User id: " + userId);
+
+        // Fetch two shows, save them, and track them
+        for (String name : new String[]{"severance", "breaking bad"}) {
+            Show show = ShowParser.parseShow(client.fetchShowJson(name).orElseThrow());
+            dao.saveShow(show);
+            boolean added = dao.addShowForUser(userId, show.getShowId());
+            System.out.println("Added " + show.getTitle() + "? " + added);
         }
 
-        // A show that has ended (should say no upcoming episode)
-        Optional<String> ended = client.fetchShowJson("breaking bad");
-        if (ended.isPresent()) {
-            System.out.println(ShowParser.parseShow(ended.get()));
-        }
+        // Adding the same show again should return false
+        Show again = ShowParser.parseShow(client.fetchShowJson("severance").orElseThrow());
+        System.out.println("Add Severance again? " + dao.addShowForUser(userId, again.getShowId()));
 
-        // Fake input
-        Optional<String> bad = client.fetchShowJson("asdfqwerzxcv");
-        System.out.println("Nonsense search found a match? " + bad.isPresent());
+        System.out.println("\nTracked shows:");
+        List<Show> shows = dao.getShowsForUser(userId);
+        shows.forEach(s -> System.out.println(" - " + s));
+
+        // Remove one
+        boolean removed = dao.removeShowForUser(userId, again.getShowId());
+        System.out.println("\nRemoved Severance? " + removed);
+        System.out.println("Shows left: " + dao.getShowsForUser(userId).size());
     }
 }
