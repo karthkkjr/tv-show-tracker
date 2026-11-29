@@ -1,7 +1,6 @@
 package com.tvshowtracker;
 
 import com.tvshowtracker.model.Show;
-import java.util.List;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -9,29 +8,21 @@ public class Main {
 
         TvMazeClient client = new TvMazeClient();
         ShowDao dao = new ShowDao();
+        ShowService service = new ShowService(dao, client);
 
         int userId = dao.getOrCreateUser("karth");
-        System.out.println("User id: " + userId);
 
-        // Fetch two shows, save them, and track them
-        for (String name : new String[]{"severance", "breaking bad"}) {
+        // Track a mix of shows (swap in others if these have no upcoming dates)
+        String[] names = {"abbott elementary", "survivor", "saturday night live", "breaking bad"};
+        for (String name : names) {
             Show show = ShowParser.parseShow(client.fetchShowJson(name).orElseThrow());
             dao.saveShow(show);
-            boolean added = dao.addShowForUser(userId, show.getShowId());
-            System.out.println("Added " + show.getTitle() + "? " + added);
+            dao.addShowForUser(userId, show.getShowId());
         }
 
-        // Adding the same show again should return false
-        Show again = ShowParser.parseShow(client.fetchShowJson("severance").orElseThrow());
-        System.out.println("Add Severance again? " + dao.addShowForUser(userId, again.getShowId()));
-
-        System.out.println("\nTracked shows:");
-        List<Show> shows = dao.getShowsForUser(userId);
-        shows.forEach(s -> System.out.println(" - " + s));
-
-        // Remove one
-        boolean removed = dao.removeShowForUser(userId, again.getShowId());
-        System.out.println("\nRemoved Severance? " + removed);
-        System.out.println("Shows left: " + dao.getShowsForUser(userId).size());
+        System.out.println("Upcoming episodes (soonest first):");
+        for (Show s : service.getUpcomingShows(userId)) {
+            System.out.println(" - " + s);
+        }
     }
 }
