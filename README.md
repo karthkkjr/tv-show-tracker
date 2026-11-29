@@ -90,7 +90,7 @@ Three tables, created automatically on first run:
 
 - [ ] App with GUI
 - [ ] Yearly schedule for individual shows
-- [ ] Live episode countdown
+- [x] Live episode countdown
 
 ## Author
 
